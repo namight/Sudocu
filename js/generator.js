@@ -49,13 +49,13 @@
   }
 
   // Đếm số lời giải, dừng khi đạt "limit".
-  function countSolutions(grid, limit) {
+  function countValidSolutions(grid, limit) {
     var cell = pickCell(grid);
     if (!cell) return 1;
     var count = 0;
     for (var k = 0; k < cell.cands.length; k++) {
       grid[cell.index] = cell.cands[k];
-      count += countSolutions(grid, limit - count);
+      count += countValidSolutions(grid, limit - count);
       if (count >= limit) break;
     }
     grid[cell.index] = 0;
@@ -75,14 +75,42 @@
     return false;
   }
 
-  function solve(grid) {
+  function validatedCopy(grid) {
+    if (!Array.isArray(grid) || grid.length !== 81) return null;
     var copy = grid.slice();
-    return fill(copy, false) ? copy : null;
+    for (var i = 0; i < 81; i++) {
+      var value = copy[i];
+      if (!Number.isInteger(value) || value < 0 || value > 9) return null;
+      if (value === 0) continue;
+      copy[i] = 0;
+      if (!candidates(copy, i).includes(value)) return null;
+      copy[i] = value;
+    }
+    return copy;
+  }
+
+  function solve(grid) {
+    var copy = validatedCopy(grid);
+    return copy && fill(copy, false) ? copy : null;
+  }
+
+  function countSolutions(grid, limit = 2) {
+    if (!Number.isInteger(limit) || limit < 1) return 0;
+    var copy = validatedCopy(grid);
+    return copy ? countValidSolutions(copy, limit) : 0;
   }
 
   // Tạo ván mới: trả về { puzzle, solution }.
   function generate(level) {
-    var target = CLUES[level] || CLUES.medium;
+    var target = Object.prototype.hasOwnProperty.call(CLUES, level) ? CLUES[level] : CLUES.medium;
+    var game;
+    do {
+      game = createPuzzle(target);
+    } while (!game);
+    return game;
+  }
+
+  function createPuzzle(target) {
     var solution = new Array(81).fill(0);
     fill(solution, true);
 
@@ -95,10 +123,10 @@
       var backup = puzzle[pos];
       puzzle[pos] = 0;
       // Chỉ giữ ô đã xóa nếu bảng vẫn có đúng 1 lời giải.
-      if (countSolutions(puzzle.slice(), 2) !== 1) puzzle[pos] = backup;
+      if (countValidSolutions(puzzle, 2) !== 1) puzzle[pos] = backup;
       else clues--;
     }
-    return { puzzle: puzzle, solution: solution };
+    return clues === target ? { puzzle: puzzle, solution: solution } : null;
   }
 
   global.Sudoku = { generate: generate, solve: solve, countSolutions: countSolutions };

@@ -35,6 +35,7 @@
   // Ô do người chơi nhập mà trùng số với ô cùng hàng/cột/khối.
   function conflicts() {
     var bad = {};
+    if (!state) return bad;
     for (var i = 0; i < 81; i++) {
       var v = state.values[i];
       if (!v || state.given[i]) continue;
@@ -56,9 +57,13 @@
     return true;
   }
 
+  function canEdit(i) {
+    return state && !state.won && Number.isInteger(i) && i >= 0 && i < 81 && !state.given[i];
+  }
+
   // n = 0 nghĩa là xóa ô. Trả về true nếu có thay đổi.
   function setValue(i, n) {
-    if (!state || state.won || state.given[i] || state.values[i] === n) return false;
+    if (!canEdit(i) || !Number.isInteger(n) || n < 0 || n > 9 || state.values[i] === n) return false;
     state.history.push({ index: i, prev: state.values[i] });
     state.values[i] = n;
     state.won = checkWon();
@@ -75,7 +80,7 @@
 
   // Điền đáp án đúng vào ô i.
   function hint(i) {
-    if (!state || state.won || state.given[i]) return false;
+    if (!canEdit(i)) return false;
     if (!setValue(i, state.solution[i])) return false;
     state.hints++;
     return true;

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sudocu</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/generator.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/ui.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <h1>Sudocu</h1>
+      <div class="controls">
+        <label for="level">Độ khó</label>
+        <select id="level">
+          <option value="easy">Dễ</option>
+          <option value="medium" selected>Vừa</option>
+          <option value="hard">Khó</option>
+        </select>
+        <button id="new-game" type="button">Ván mới</button>
+      </div>
+    </header>
+
+    <div class="info">
+      <span>Thời gian <b id="timer">00:00</b></span>
+      <span id="hints"></span>
+    </div>
+    <div id="board" class="board" role="grid" aria-label="Bảng Sudoku"></div>
+    <div id="numpad" class="numpad" role="group" aria-label="Bàn phím số"></div>
+    <div class="actions">
+      <button id="erase" class="secondary" type="button">Xóa</button>
+      <button id="undo" class="secondary" type="button">Hoàn tác</button>
+      <button id="hint" class="secondary" type="button">Gợi ý</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+  </main>
+</body>
+</html>

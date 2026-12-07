@@ -82,13 +82,15 @@ select:focus-visible, button:focus-visible { outline: 3px solid var(--accent); o
 
 .board {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(9, minmax(0, 1fr));
   aspect-ratio: 1;
   background: var(--panel);
   border: 2px solid var(--line-strong);
   border-radius: 6px;
   overflow: hidden;
 }
+
+.board-row { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); }
 
 .cell {
   display: flex;
@@ -109,6 +111,7 @@ select:focus-visible, button:focus-visible { outline: 3px solid var(--accent); o
 .status { min-height: 1.4em; margin: 12px 0 0; text-align: center; color: var(--muted); }
 
 .cell { cursor: pointer; }
+.cell:focus-visible { outline: 2px solid var(--line-strong); outline-offset: -3px; }
 .cell.peer { background: var(--peer); }
 .cell.same { background: var(--same); }
 .cell.selected { background: var(--sel); }
@@ -118,6 +121,7 @@ select:focus-visible, button:focus-visible { outline: 3px solid var(--accent); o
 .info b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 .numpad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; margin-top: 10px; }
-.numpad button { padding: 10px 0; font-size: 1.1rem; }
+.numpad button { min-height: 44px; padding: 0; font-size: 1.1rem; }
 .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.actions button { min-height: 44px; }
 button.secondary { background: var(--panel); color: var(--ink); border-color: var(--line); font-weight: 500; }

@@ -13,13 +13,20 @@
   var numpadEl = document.getElementById('numpad');
   var cells = [];
   var selected = -1;
-  var startTime = 0, timerId = null, finalSeconds = 0;
+  var startTime = 0, timerId = null;
 
   function buildBoard() {
     boardEl.innerHTML = '';
     cells = [];
+    var rowEl;
     for (var i = 0; i < 81; i++) {
       var row = Math.floor(i / 9), col = i % 9;
+      if (col === 0) {
+        rowEl = document.createElement('div');
+        rowEl.className = 'board-row';
+        rowEl.setAttribute('role', 'row');
+        boardEl.appendChild(rowEl);
+      }
       var cell = document.createElement('div');
       cell.className = 'cell';
       cell.dataset.index = i;
@@ -28,7 +35,7 @@
       if (row % 3 === 2 && row !== 8) cell.classList.add('bB');
       if (col === 8) cell.classList.add('last-col');
       if (row === 8) cell.classList.add('last-row');
-      boardEl.appendChild(cell);
+      rowEl.appendChild(cell);
       cells.push(cell);
     }
   }
@@ -51,7 +58,7 @@
   }
 
   function tick() {
-    timerEl.textContent = fmt(Math.floor((Date.now() - startTime) / 1000));
+    timerEl.textContent = fmt(Math.floor((performance.now() - startTime) / 1000));
   }
 
   function refresh() {
@@ -59,11 +66,15 @@
     var bad = Game.conflicts();
     var peerSet = {};
     if (selected >= 0) Game.peers(selected).forEach(function (j) { peerSet[j] = true; });
+    var tabStop = selected >= 0 ? selected : 40;
     var selVal = selected >= 0 ? st.values[selected] : 0;
 
     for (var i = 0; i < 81; i++) {
       var el = cells[i], v = st.values[i];
       el.textContent = v || '';
+      el.tabIndex = i === tabStop ? 0 : -1;
+      el.setAttribute('aria-selected', i === selected);
+      el.setAttribute('aria-readonly', st.given[i] || st.won);
       el.className = el.className.replace(/\b(given|error|selected|peer|same)\b/g, '').replace(/\s+/g, ' ').trim();
       if (st.given[i]) el.classList.add('given');
       if (bad[i]) el.classList.add('error');
@@ -73,27 +84,24 @@
     }
     hintsEl.textContent = st.hints ? 'Gợi ý đã dùng: ' + st.hints : '';
 
-    if (st.won) {
+    if (st.won && timerId !== null) {
       clearInterval(timerId);
-      finalSeconds = Math.floor((Date.now() - startTime) / 1000);
-      timerEl.textContent = fmt(finalSeconds);
-      statusEl.textContent = 'Hoàn thành! Thời gian ' + fmt(finalSeconds) + '.';
-    } else {
+      timerId = null;
+      tick();
+      statusEl.textContent = 'Hoàn thành! Thời gian ' + timerEl.textContent + '.';
+    } else if (!st.won) {
       statusEl.textContent = '';
     }
   }
 
   function newGame() {
-    statusEl.textContent = 'Đang tạo ván mới...';
-    setTimeout(function () {
-      Game.newGame(levelEl.value);
-      selected = -1;
-      clearInterval(timerId);
-      startTime = Date.now();
-      timerEl.textContent = '00:00';
-      timerId = setInterval(tick, 1000);
-      refresh();
-    }, 20);
+    Game.newGame(levelEl.value);
+    selected = -1;
+    clearInterval(timerId);
+    startTime = performance.now();
+    tick();
+    timerId = setInterval(tick, 1000);
+    refresh();
   }
 
   function enter(n) {
@@ -109,13 +117,19 @@
       selected = r * 9 + c;
     }
     refresh();
+    cells[selected].focus();
   }
 
-  boardEl.addEventListener('click', function (e) {
-    var t = e.target.closest('.cell');
-    if (!t) return;
-    selected = Number(t.dataset.index);
+  boardEl.addEventListener('focusin', function (e) {
+    var cell = e.target.closest('.cell');
+    if (!cell || Number(cell.dataset.index) === selected) return;
+    selected = Number(cell.dataset.index);
     refresh();
+  });
+
+  boardEl.addEventListener('click', function (e) {
+    var cell = e.target.closest('.cell');
+    if (cell) cell.focus();
   });
 
   numpadEl.addEventListener('click', function (e) {
@@ -126,6 +140,7 @@
   document.getElementById('erase').addEventListener('click', function () { enter(0); });
   document.getElementById('undo').addEventListener('click', function () { if (Game.undo()) refresh(); });
   document.getElementById('hint').addEventListener('click', function () {
+    if (Game.state.won) return;
     if (selected >= 0 && Game.hint(selected)) refresh();
     else if (selected < 0) statusEl.textContent = 'Hãy chọn một ô trước khi xin gợi ý.';
   });
@@ -133,14 +148,24 @@
   levelEl.addEventListener('change', newGame);
 
   document.addEventListener('keydown', function (e) {
-    if (e.target.tagName === 'SELECT') return;
-    if (e.key >= '1' && e.key <= '9') enter(Number(e.key));
-    else if (e.key === '0' || e.key === 'Backspace' || e.key === 'Delete') enter(0);
+    if (e.target.tagName === 'SELECT' || e.altKey || e.isComposing) return;
+    if (e.ctrlKey || e.metaKey) {
+      if (!e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (Game.undo()) refresh();
+      }
+      return;
+    }
+    if (/^[1-9]$/.test(e.key)) enter(Number(e.key));
+    else if (e.key === '0' || e.key === 'Backspace' || e.key === 'Delete') {
+      if (selected < 0) return;
+      e.preventDefault();
+      enter(0);
+    }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1, 0); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); move(1, 0); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); move(0, -1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); move(0, 1); }
-    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (Game.undo()) refresh(); }
   });
 
   buildBoard();
