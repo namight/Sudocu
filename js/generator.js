@@ -20,17 +20,16 @@
   // Các số còn có thể điền vào ô i.
   function candidates(grid, i) {
     var r = Math.floor(i / 9), c = i % 9;
-    var used = {};
+    var used = 0;
     for (var k = 0; k < 9; k++) {
-      used[grid[r * 9 + k]] = true;
-      used[grid[k * 9 + c]] = true;
+      used |= (1 << grid[r * 9 + k]) | (1 << grid[k * 9 + c]);
     }
     var br = r - (r % 3), bc = c - (c % 3);
     for (var y = 0; y < 3; y++) {
-      for (var x = 0; x < 3; x++) used[grid[(br + y) * 9 + bc + x]] = true;
+      for (var x = 0; x < 3; x++) used |= 1 << grid[(br + y) * 9 + bc + x];
     }
     var out = [];
-    for (var n = 1; n <= 9; n++) if (!used[n]) out.push(n);
+    for (var n = 1; n <= 9; n++) if (!(used & (1 << n))) out.push(n);
     return out;
   }
 
@@ -66,7 +65,7 @@
   function fill(grid, randomize) {
     var cell = pickCell(grid);
     if (!cell) return true;
-    var cands = randomize ? shuffle(cell.cands.slice()) : cell.cands;
+    var cands = randomize ? shuffle(cell.cands) : cell.cands;
     for (var k = 0; k < cands.length; k++) {
       grid[cell.index] = cands[k];
       if (fill(grid, randomize)) return true;
@@ -92,6 +91,18 @@
   function solve(grid) {
     var copy = validatedCopy(grid);
     return copy && fill(copy, false) ? copy : null;
+  }
+
+  // Giải bằng các ô chỉ còn một lựa chọn. Trả về null nếu phải đoán.
+  function solveForced(grid) {
+    var copy = validatedCopy(grid);
+    if (!copy) return null;
+    var cell = pickCell(copy);
+    while (cell && cell.cands.length === 1) {
+      copy[cell.index] = cell.cands[0];
+      cell = pickCell(copy);
+    }
+    return cell ? null : copy;
   }
 
   function countSolutions(grid, limit = 2) {
@@ -129,5 +140,5 @@
     return clues === target ? { puzzle: puzzle, solution: solution } : null;
   }
 
-  global.Sudoku = { generate: generate, solve: solve, countSolutions: countSolutions };
+  global.Sudoku = { generate: generate, solve: solve, solveForced: solveForced, countSolutions: countSolutions };
 })(window);

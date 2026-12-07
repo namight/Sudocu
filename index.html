@@ -12,9 +12,24 @@
 <body>
   <main class="app">
     <header class="top">
-      <h1>Sudocu</h1>
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor">
+          <rect x="2" y="2" width="20" height="20" rx="4" fill="none" stroke-width="2"/>
+          <path d="M9 2v20M15 2v20M2 9h20M2 15h20" stroke-width="1.5"/>
+        </svg>
+        <h1>Sudocu</h1>
+      </div>
       <div class="controls">
-        <label for="level">Độ khó</label>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Chuyển giao diện sáng/tối" title="Chuyển giao diện sáng/tối">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" fill="none"/>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <label for="level" class="level-label">Độ khó</label>
         <select id="level">
           <option value="easy">Dễ</option>
           <option value="medium" selected>Vừa</option>
@@ -24,18 +39,96 @@
       </div>
     </header>
 
-    <div class="info">
-      <span>Thời gian <b id="timer">00:00</b></span>
-      <span id="hints"></span>
+    <section class="info" aria-label="Thông tin ván chơi">
+      <div class="info-pill">
+        <span>Còn</span>
+        <b id="remaining">0</b>
+        <span>ô</span>
+      </div>
+      <div class="info-pill timer-pill">
+        <span>Thời gian</span>
+        <b id="timer">00:00</b>
+        <button id="pause-btn" class="icon-btn mini" type="button" aria-label="Tạm dừng" title="Tạm dừng (P)">
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1"/>
+            <rect x="14" y="4" width="4" height="16" rx="1"/>
+          </svg>
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 4l13 8-13 8V4z" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+      <div class="info-pill">
+        <span>Gợi ý</span>
+        <b id="hints">0</b>
+      </div>
+    </section>
+
+    <div class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="Bảng Sudoku"></div>
+
+      <div id="pause-overlay" class="board-overlay" hidden>
+        <div class="overlay-card">
+          <p class="overlay-title">Đã tạm dừng</p>
+          <p class="overlay-desc">Bảng được ẩn để giữ đúng thời gian chơi.</p>
+          <button id="resume-btn" type="button">Tiếp tục chơi</button>
+        </div>
+      </div>
+
+      <div id="win-overlay" class="board-overlay" hidden>
+        <div class="overlay-card">
+          <div class="win-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <p class="overlay-title">Hoàn thành xuất sắc!</p>
+          <p id="win-summary" class="overlay-desc"></p>
+          <div class="overlay-actions">
+            <button id="win-new-game" type="button">Chơi ván mới</button>
+            <button id="win-close" class="secondary" type="button">Xem lại bảng</button>
+          </div>
+        </div>
+      </div>
     </div>
-    <div id="board" class="board" role="grid" aria-label="Bảng Sudoku"></div>
+
     <div id="numpad" class="numpad" role="group" aria-label="Bàn phím số"></div>
+
     <div class="actions">
-      <button id="erase" class="secondary" type="button">Xóa</button>
-      <button id="undo" class="secondary" type="button">Hoàn tác</button>
-      <button id="hint" class="secondary" type="button">Gợi ý</button>
+      <button id="erase" class="secondary action-btn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM18 9l-6 6m0-6l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Xóa</span>
+      </button>
+      <button id="undo" class="secondary action-btn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M9 14L4 9l5-5" stroke-linejoin="round"/>
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+        </svg>
+        <span>Hoàn tác</span>
+      </button>
+      <button id="hint" class="secondary action-btn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 18h6m-5 4h4M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.2 1 2h6c0-.8.3-1.5 1-2A7 7 0 0 0 12 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Gợi ý</span>
+      </button>
     </div>
-    <p id="status" class="status" role="status"></p>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <p class="shortcuts">Phím tắt: <kbd>1</kbd>–<kbd>9</kbd> nhập · <kbd>Delete</kbd> xóa · <kbd>Ctrl+Z</kbd> hoàn tác · <kbd>P</kbd> tạm dừng</p>
   </main>
+
+  <div id="confirm-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card">
+      <h2 id="confirm-title" class="modal-title">Bắt đầu ván mới?</h2>
+      <p class="modal-desc">Tiến trình ván hiện tại sẽ bị đặt lại.</p>
+      <div class="modal-actions">
+        <button id="confirm-cancel" class="secondary" type="button">Tiếp tục chơi</button>
+        <button id="confirm-ok" type="button">Ván mới</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

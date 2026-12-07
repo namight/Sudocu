@@ -5,10 +5,12 @@
 (function (global) {
   'use strict';
 
+  var AUTO_FINISH_MAX_BLANKS = 5;
+  var AUTO_FINISH_MAX_DIGITS = 2;
   var state = null;
 
   // Các ô cùng hàng, cột hoặc khối 3x3 với ô i (không gồm chính nó).
-  function peers(i) {
+  function findPeers(i) {
     var r = Math.floor(i / 9), c = i % 9, out = [];
     var br = r - (r % 3), bc = c - (c % 3);
     for (var j = 0; j < 81; j++) {
@@ -19,6 +21,8 @@
     return out;
   }
 
+  var peerLists = Array.from({ length: 81 }, function (_, i) { return findPeers(i); });
+
   function newGame(level) {
     var g = Sudoku.generate(level);
     state = {
@@ -27,6 +31,7 @@
       given: g.puzzle.map(function (v) { return v !== 0; }),
       history: [],
       hints: 0,
+      autoFilled: 0,
       won: false
     };
     return state;
@@ -39,7 +44,7 @@
     for (var i = 0; i < 81; i++) {
       var v = state.values[i];
       if (!v || state.given[i]) continue;
-      var p = peers(i);
+      var p = peerLists[i];
       for (var k = 0; k < p.length; k++) {
         if (state.values[p[k]] === v) { bad[i] = true; break; }
       }
@@ -47,11 +52,17 @@
     return bad;
   }
 
+  function isIncorrect(i) {
+    if (!state || state.given[i]) return false;
+    var value = state.values[i];
+    return Boolean(value) && value !== state.solution[i];
+  }
+
   function checkWon() {
     for (var i = 0; i < 81; i++) if (!state.values[i]) return false;
     // Đầy bảng và không có hai số trùng nhau trong cùng hàng/cột/khối.
     for (var j = 0; j < 81; j++) {
-      var p = peers(j);
+      var p = peerLists[j];
       for (var k = 0; k < p.length; k++) if (state.values[p[k]] === state.values[j]) return false;
     }
     return true;
@@ -61,12 +72,34 @@
     return state && !state.won && Number.isInteger(i) && i >= 0 && i < 81 && !state.given[i];
   }
 
+  function autoComplete() {
+    var digitCounts = new Array(10).fill(0);
+    for (var i = 0; i < 81; i++) {
+      if (isIncorrect(i)) return;
+      digitCounts[state.values[i]]++;
+    }
+
+    var blanks = digitCounts[0];
+    var missingDigits = digitCounts.slice(1).filter(function (count) { return count < 9; }).length;
+    if (blanks > AUTO_FINISH_MAX_BLANKS && missingDigits > AUTO_FINISH_MAX_DIGITS) return;
+
+    var completed = Sudoku.solveForced(state.values);
+    if (!completed) return;
+
+    for (var j = 0; j < 81; j++) {
+      if (state.values[j] === 0) state.values[j] = completed[j];
+    }
+    state.autoFilled = blanks;
+    state.won = true;
+  }
+
   // n = 0 nghĩa là xóa ô. Trả về true nếu có thay đổi.
   function setValue(i, n) {
     if (!canEdit(i) || !Number.isInteger(n) || n < 0 || n > 9 || state.values[i] === n) return false;
     state.history.push({ index: i, prev: state.values[i] });
     state.values[i] = n;
     state.won = checkWon();
+    if (!state.won && n !== 0 && !isIncorrect(i)) autoComplete();
     return true;
   }
 
@@ -92,7 +125,8 @@
     undo: undo,
     hint: hint,
     conflicts: conflicts,
-    peers: peers,
+    isIncorrect: isIncorrect,
+    peers: function (i) { return peerLists[i] ? peerLists[i].slice() : findPeers(i); },
     get state() { return state; }
   };
 })(window);
